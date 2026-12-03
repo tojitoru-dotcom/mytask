@@ -13,7 +13,7 @@ require __DIR__ . '/partials/header.php';
 <div class="stats">
   <div class="stat"><small>Mata kuliah</small><strong>8</strong></div>
   <div class="stat"><small>Tugas terkumpul</small><strong><?= (int)$total ?></strong></div>
-  <div class="stat"><small>Status akun</small>s<strong style="font-size:20px">Aktif</strong></div>
+  <div class="stat"><small>Status akun</small><strong style="font-size:20px">Aktif</strong></div>
 </div>
 <div class="section-head"><h2>Mata Kuliah</h2></div>
 <div class="course-grid">

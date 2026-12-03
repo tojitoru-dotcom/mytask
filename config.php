@@ -15,7 +15,7 @@ if (is_file($envFile) && is_readable($envFile)) {
 
         [$name, $value] = explode('=', $line, 2);
         $name = trim($name);
-        $value = trim($value);
+        $value = trim($value);      
 
         if ($name !== '' && getenv($name) === false) {
             $value = trim($value, " \"'");
@@ -26,11 +26,20 @@ if (is_file($envFile) && is_readable($envFile)) {
 }
 
 
-define('DB_HOST', getenv('MYSQLHOST') ?: (getenv('DB_HOST') ?: '127.0.0.1'));
-define('DB_NAME', getenv('MYSQLDATABASE') ?: (getenv('DB_NAME') ?: 'mytask_db'));
-define('DB_USER', getenv('MYSQLUSER') ?: (getenv('DB_USER') ?: 'root'));
-define('DB_PASS', getenv('MYSQLPASSWORD') ?: (getenv('DB_PASS') ?: ''));
-define('DB_PORT', getenv('MYSQLPORT') ?: (getenv('DB_PORT') ?: '3306'));
+function env(string $key, ?string $default = null): ?string {
+    $value = getenv($key);
+    if ($value === false || $value === '') {
+        $value = $_ENV[$key] ?? $_SERVER[$key] ?? $default;
+    }
+
+    return is_string($value) && $value !== '' ? $value : $default;
+}
+
+define('DB_HOST', env('MYSQLHOST', env('DB_HOST', '127.0.0.1')));
+define('DB_NAME', env('MYSQLDATABASE', env('DB_NAME', 'mytask_db')));
+define('DB_USER', env('MYSQLUSER', env('DB_USER', 'root')));
+define('DB_PASS', env('MYSQLPASSWORD', env('DB_PASS', '')));
+define('DB_PORT', env('MYSQLPORT', env('DB_PORT', '3306')));
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -39,11 +48,39 @@ function db(): PDO {
     if ($pdo instanceof PDO) return $pdo;
 
     $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
-    $pdo = new PDO($dsn, DB_USER, DB_PASS, [
+    $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
+    ];
+
+    $sslCa = env('MYSQL_SSL_CA', env('DB_SSL_CA', ''));
+    $isTiDBCloud = str_ends_with(strtolower(DB_HOST), '.tidbcloud.com');
+    if ($isTiDBCloud || $sslCa !== '') {
+        if (!defined('PDO::MYSQL_ATTR_SSL_CA') || !defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+            throw new RuntimeException('PDO MySQL TLS support is required for this database connection.');
+        }
+
+        if ($sslCa === '') {
+            $sslCa = (string) (ini_get('openssl.cafile') ?: ini_get('curl.cainfo'));
+        }
+        if ($sslCa === '') {
+            foreach (['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/cert.pem'] as $candidate) {
+                if (is_readable($candidate)) {
+                    $sslCa = $candidate;
+                    break;
+                }
+            }
+        }
+        if ($sslCa === '' || !is_readable($sslCa)) {
+            throw new RuntimeException('A readable CA bundle is required for the TiDB Cloud TLS connection. Set MYSQL_SSL_CA to its path.');
+        }
+
+        $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+    }
+
+    $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
     return $pdo;
 }
 

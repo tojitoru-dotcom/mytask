@@ -1,9 +1,0 @@
-# Konfigurasi database lokal MyTask (XAMPP)
-# Isi sesuai koneksi database lokal kamu.
-# Di Railway, atur nilai ini melalui tab Variables, bukan file .env.
-
-MYSQLHOST=mysql.railway.internal
-MYSQLPORT=3306
-MYSQLDATABASE=railway
-MYSQLUSER=root
-MYSQLPASSWORD=lXezcDHVYRxJHkZcaUaLxXGVKMHdejsp
