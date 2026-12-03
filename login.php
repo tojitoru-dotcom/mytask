@@ -17,8 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $error = 'Email atau password tidak sesuai.';
 }
 $pageTitle = 'Masuk';
-require __DIR__ . '/partials/header.php';
-?>
+require __DIR__ . '/partials/header.php'; ?>
 <div class="auth-wrap"><section class="auth-card">
   <h1>Selamat datang 👋</h1><p class="muted">Portal pengumpulan tugas kuliah dalam satu ruang yang rapi.</p>
   <?php if ($error): ?><div class="alert error"><?= e($error) ?></div><?php endif; ?>
