@@ -5,7 +5,7 @@ session_start();
 
 // Load local .env values when present. Existing server environment variables
 // (such as Railway Variables) take priority and are never overwritten.
-$envFile = __DIR__ . '.env';
+$envFile = __DIR__ . DIRECTORY_SEPARATOR . '.env';
 if (is_file($envFile) && is_readable($envFile)) {
     foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
         $line = trim($line);
